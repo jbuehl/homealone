@@ -107,9 +107,12 @@ class ControlGroup(SensorGroup):
                 self.stateList.append([Off, On])
         SensorGroup.__init__(self, name, sensorList, type=type, states=states, **kwargs)
         debug("debugControlGroup", self.name, str(self.sensorList), str(self.stateList))
-        self.stateMode = stateMode  # which state to return: False = SensorGroup, True = groupState
+        self.groupState = 0         # the state that this object was explicitly set to
+        self.stateMode = stateMode  # which state to return:
+                                    # False = SensorGroup
+                                    # True = groupState
+                                    # None = no state (return null string)
         self.setStates = setStates
-        self.stateSet = None
         if self.setStates is None:
             if self.states is None:
                 try:
@@ -118,23 +121,23 @@ class ControlGroup(SensorGroup):
                     self.setStates = {0:"Off", 1:"On"}          # this is a remote resource, use defaults
             else:
                 self.setStates = self.states
-        self.wait = wait
+        # if self.stateMode is None:  # the state can be only be set
+        #     self.states = None
+        self.wait = wait            # set control states sequentially
+        self.stateSet = None
         self.follow = follow
         if follow:                  # state of all controls follows any change
             for sensor in self.sensorList:
                 sensor.stateSet = self.stateWasSet
-        self.groupState = 0
-        # if stateList == []:
-        #     self.stateList = [[0,1]]*(len(self.sensorList))
-        # else:
-        #     self.stateList = stateList
 
     def getState(self, missing=None):
         if self.interface:
             # This is a remote resource
             return Sensor.getState(self)
         else:
-            if self.stateMode:
+            if self.stateMode is None:
+                return ""
+            elif self.stateMode is True:
                 return self.groupState
             else:
                 return SensorGroup.getState(self)
@@ -170,6 +173,7 @@ class ControlGroup(SensorGroup):
             if sensor != control:
                 sensor.setState(state, notify=False)
 
+
     def notify(self, state=None):
         debug('debugState', "notify", self.name, "state:", state)
         Control.notify(self, state)
@@ -177,7 +181,8 @@ class ControlGroup(SensorGroup):
     # attributes to include in the serialized object
     def dict(self, expand=False):
         attrs = Control.dict(self)
-        attrs.update({"controlList": [[self.sensorList[i].__str__(),  self.stateList[i].__str__()] for i in range(len(self.sensorList))]})
+        attrs.update({"stateMode": self.stateMode,
+                        "controlList": [[self.sensorList[i].__str__(),  self.stateList[i].__str__()] for i in range(len(self.sensorList))]})
         return attrs
 
     # string representation of the object for display in a UI
