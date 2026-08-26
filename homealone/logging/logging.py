@@ -88,17 +88,17 @@ class DataLogger(object):
                         debug("debugMetrics", "closing socket to", metricsIp)
                         metricsSocket.close()
 
-            # copy to the archive server once per day
-            if archiveData:
-                if self.archiveServer:
-                    if today != lastDay:
-                        startThread("archiveDataThread", self.archiveDataThread, notify=self.notify)
-
             # purge logs that have been archived
             if purgeData:
                 if self.archiveServer:
                     if today != lastDay:
                         startThread("purgeDataThread", self.purgeDataThread, notify=self.notify)
+
+            # copy to the archive server once per day
+            if archiveData:
+                if self.archiveServer:
+                    if today != lastDay:
+                        startThread("archiveDataThread", self.archiveDataThread, notify=self.notify)
 
             lastDay = today
         debug("debugLogging", "logging thread ended")
