@@ -40,7 +40,7 @@ class DoorSensor(Sensor):
         self.className = "Sensor"
 
 # An obstruction sensor
-class ObstructSensor(Sensor):
+class ObstructionSensor(Sensor):
     def __init__(self, name, interface, addr, type="obstruction", **kwargs):
         Sensor.__init__(self, name, interface, addr,
                         type=type, states={0: "Open", 1: "Obstructed"}, **kwargs)
