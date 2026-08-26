@@ -39,6 +39,20 @@ class DoorSensor(Sensor):
                         type=type, states={0: "Closed", 1: "Open"}, **kwargs)
         self.className = "Sensor"
 
+# An obstruction sensor
+class ObstructSensor(Sensor):
+    def __init__(self, name, interface, addr, type="obstruction", **kwargs):
+        Sensor.__init__(self, name, interface, addr,
+                        type=type, states={0: "Open", 1: "Obstructed"}, **kwargs)
+        self.className = "Sensor"
+
+# A motion sensor
+class MotionSensor(Sensor):
+    def __init__(self, name, interface, addr, type="motion", **kwargs):
+        Sensor.__init__(self, name, interface, addr,
+                        type=type, states={0: "Off", 1: "Motion"}, **kwargs)
+        self.className = "Sensor"
+
 # A Sensor for a window
 class WindowSensor(Sensor):
     def __init__(self, name, interface, addr, type="window", **kwargs):
