@@ -35,13 +35,13 @@ def interruptCallback(pin):
 
 # Interface to direct GPIO
 class GPIOInterface(Interface):
-    def __init__(self, name, interface=None, event=None, input=[], output=[], inverts=[], invert=False, start=True):
+    def __init__(self, name, interface=None, event=None, input=[], output=[], invert=[], start=True):
         Interface.__init__(self, name, interface=interface, event=event)
         global gpioInterface
         gpioInterface = self
         self.input = input
         self.output = output
-        self.inverts = inverts
+        self.invert = invert
         if start:
             self.start()
 
@@ -63,7 +63,7 @@ class GPIOInterface(Interface):
                 gpio.setup(pin, gpio.OUT)
                 self.states[pin] = 0
                 debug('debugGPIO', self.name, "write", pin, 0)
-                if pin in self.inverts:
+                if pin in self.invert:
                     gpio.output(pin, 1)
                 else:
                     gpio.output(pin, 0)
@@ -73,7 +73,7 @@ class GPIOInterface(Interface):
     def read(self, addr):
         if addr in self.input:
             value = gpio.input(addr)
-            if addr in self.inverts:
+            if addr in self.invert:
                 value = 1 - value
             debug('debugGPIO', self.name, "read", "addr:", addr, "value:", value)
             return value
@@ -88,7 +88,7 @@ class GPIOInterface(Interface):
         if addr in self.output:
             debug('debugGPIO', self.name, "write", "addr:", addr, "value:", value)
             self.states[addr] = value
-            if addr in self.inverts:
+            if addr in self.invert:
                 value = 1 - value
             gpio.output(addr, value)
         else:
