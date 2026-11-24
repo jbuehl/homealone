@@ -57,7 +57,7 @@ class Task(Object):
 
     # attributes to include in the serialized object
     def dict(self, expand=False):
-        return {"control": self.control.name,
+        return {"control": self.control if isinstance(self.control, str) else self.control.name,
                 "duration": self.duration.getState() if isinstance(self.duration, Sensor) else self.duration,
                 "startState": self.startState,
                 "endState": self.endState,
@@ -138,7 +138,7 @@ class Job(Control):
     # attributes to include in the serialized object
     def dict(self, expand=False):
         attrs = Control.dict(self)
-        attrs.update({"taskList": [(task.dump() if isinstance(task, Task) else task.name) for task in self.taskList]})
+        attrs.update({"taskList": [(task.dump() if isinstance(task, Task) else (task if isinstance(task, str) else task.name)) for task in self.taskList]})
         return attrs
 
     # string representation of the object for display in a UI
