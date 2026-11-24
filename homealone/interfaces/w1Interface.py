@@ -9,6 +9,7 @@ class W1Interface(Interface):
         Interface.__init__(self, name, interface=interface, event=event)
 
     def start(self, notify=None):
+        self.notify = notify
         self.getSensors()
         startThread(name="readStateThread", target=self.readStates, notify=notify)
 
@@ -26,9 +27,11 @@ class W1Interface(Interface):
                 except KeyError:                        # sensor wasn't previously detected
                     self.states[sensor.lower()] = None
                 except errors.SensorNotReadyError:      # sensor isn't responding
-                    log(self.name, sensor, "not responding")
+                    self.notify(self.name, sensor+" not responding")
                     self.getSensors()
                     self.states[sensor.lower()] = None
+                except Exception as ex:
+                    self.notify(self.name, sensor+" "+str(ex))
                 time.sleep(1)
 
     def read(self, addr):
