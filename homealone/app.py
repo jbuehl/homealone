@@ -137,12 +137,15 @@ class Application(object):
             resource.type = type
 
     # associate one or more resources with one or more UI groups
-    def group(self, group, resources=[]):
+    def group(self, group, resources=[], add=False):
         if resources == []:     # default is all resources
             resources = list(self.resources.values())
         for resource in listize(resources):
             if resource.group == [""]:    # don't override if already set
-                resource.group = group
+                resource.group = listize(group)
+            else:
+                if add:     # add to existing group
+                    resource.group += listize(group)
 
     # add a UI label to one or more resources
     def label(self, label=None, resources=[]):
