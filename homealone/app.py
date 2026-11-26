@@ -142,10 +142,10 @@ class Application(object):
             resources = list(self.resources.values())
         for resource in listize(resources):
             if resource.group == [""]:    # don't override if already set
-                resource.group = listize(group)
+                resource.group = listize(copy.copy(group))
             else:
                 if add:     # add to existing group
-                    resource.group += listize(group)
+                    resource.group += listize(copy.copy(group))
 
     # add a UI label to one or more resources
     def label(self, label=None, resources=[]):
