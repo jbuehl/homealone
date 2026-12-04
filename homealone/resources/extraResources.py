@@ -99,13 +99,13 @@ class SensorGroup(Sensor):
 # A set of Controls whose state can be changed together
 
 # The controlList argument can either be a list of Controls or a list of tuples each of which contains
-# a Control and a list of states that define the state of the Control for each of the possible
-# states of the ControlGroup.
+# a Control and a list of N states that define the state of the Control for each of the possible
+# M states of the ControlGroup.
 
 # controlList = [control0, control1, ... controlN]
-# controlList = [(control0, [state0, state1, ... stateN]),
-#                (control1, [state0, state1, ... stateN]), ...
-#                (controlN, [state0, state1, ... stateN])]
+# controlList = [(control0, [state0, state1, ... stateM]),
+#                (control1, [state0, state1, ... stateM]), ...
+#                (controlN, [state0, state1, ... stateM])]
 
 class ControlGroup(SensorGroup):
     def __init__(self, name, controlList, stateMode=False, wait=False, follow=False,
@@ -118,7 +118,10 @@ class ControlGroup(SensorGroup):
                 self.stateList.append(control[1])
             else:                               # use default states
                 sensorList.append(control)
-                self.stateList.append([Off, On])
+                if setStates:
+                    self.stateList.append(list(setStates.keys()))
+                else:
+                    self.stateList.append([Off, On])
         SensorGroup.__init__(self, name, sensorList, type=type, states=states, **kwargs)
         debug("debugControlGroup", self.name, str(self.sensorList), str(self.stateList))
         self.groupState = 0         # the state that this object was explicitly set to
@@ -174,10 +177,14 @@ class ControlGroup(SensorGroup):
         debug('debugThread', self.name, "started")
         for controlIdx in range(len(self.sensorList)):
             control = self.sensorList[controlIdx]
-            debug("debugControlGroup", "setGroup", self.name, "control:", control.name, "state:", self.groupState)
             if isinstance(self.groupState, int):
-                control.setState(self.stateList[controlIdx][self.groupState])
-            else:
+                # set the control to the value in the state list that corresponds to that control and the state being set
+                controlStateIdx = self.stateList[controlIdx]                             # tuple in stateList for that control
+                controlGroupStateIdx = list(self.setStates.keys()).index(self.groupState)# index of the group state being set in setStates
+                debug("debugControlGroup", "setGroup", self.name, "control:", control.name, controlStateIdx, controlGroupStateIdx, "state:", controlStateIdx[controlGroupStateIdx])
+                control.setState(controlStateIdx[controlGroupStateIdx])
+            else:   # just set the control to the value the control group is being set to
+                debug("debugControlGroup", "setGroup", self.name, "control:", control.name, "state:", self.groupState)
                 control.setState(self.groupState)
         debug('debugThread', self.name, "finished")
 
@@ -186,7 +193,6 @@ class ControlGroup(SensorGroup):
         for sensor in self.sensorList:
             if sensor != control:
                 sensor.setState(state, notify=False)
-
 
     def notify(self, state=None):
         debug('debugState', "notify", self.name, "state:", state)
