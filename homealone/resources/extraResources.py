@@ -67,9 +67,9 @@ class SensorGroup(Sensor):
     def __init__(self, name, sensorList, states=None, **kwargs):
         if states is None:
             try:
-                states = sensorList[0].states   # inherit states from sensors
+                self.states = sensorList[0].states   # inherit states from sensors
             except (AttributeError, IndexError):
-                states = {0:"Off", 1:"On"}      # this is a remote resource, use defaults
+                self.states = {0:"Off", 1:"On"}      # this is a remote resource, use defaults
         Sensor.__init__(self, name, states=states, **kwargs)
         self.sensorList = sensorList
 
@@ -97,37 +97,46 @@ class SensorGroup(Sensor):
         return "\n".join([sensor.__str__() for sensor in self.sensorList])
 
 # A set of Controls whose state can be changed together
-
-# The controlList argument can either be a list of Controls or a list of tuples each of which contains
-# a Control and a list of N states that define the state of the Control for each of the possible
-# M states of the ControlGroup.
-
-# controlList = [control0, control1, ... controlN]
-# controlList = [(control0, [state0, state1, ... stateM]),
-#                (control1, [state0, state1, ... stateM]), ...
-#                (controlN, [state0, state1, ... stateM])]
-
 class ControlGroup(SensorGroup):
     def __init__(self, name, controlList, stateMode=False, wait=False, follow=False,
                  states=None, setStates=None, type="controlGroup", **kwargs):
+        #
+        # The controlList argument can take one of two forms.
+        #
+        # It can be a simple list of Controls whose states are all set to the state that the group is set to.
+        # The set of settable states for each control is assumed to be the same as that of the group.
+        #
+        # controlList = [control0, control1, ... controlN]
+        #
+        # The other form is a list of N tuples, each of which contains
+        # a Control and a list of M states that define the state of the Control for each of the possible
+        # M states of the group.  In this case, the set of settable states for each Control does not have to
+        # be the same as that of the group.
+        #
+        # controlList = [(control0, [control0state0, control0state1, ... control0stateM]),
+        #                (control1, [control1state0, control1state1, ... control1stateM]),
+        #                ...
+        #                (controlN, [controlNstate0, controlNstate1, ... controlNstateM])]
+        #
+        # build separate lists of Controls and their corresponding states from controlList
         sensorList = []
         self.stateList = []
         for control in controlList:
             if (isinstance(control, list) or isinstance(control, tuple)) and len(control) > 1:  # states are specified
                 sensorList.append(control[0])
                 self.stateList.append(control[1])
-            else:                               # use default states
+            else:   # states were not specified
                 sensorList.append(control)
-                if setStates:
+                if setStates:   # settable states were specified for the group
                     self.stateList.append(list(setStates.keys()))
-                else:
+                else:           # default states
                     self.stateList.append([Off, On])
         SensorGroup.__init__(self, name, sensorList, type=type, states=states, **kwargs)
         debug("debugControlGroup", self.name, str(self.sensorList), str(self.stateList))
         self.groupState = 0         # the state that this object was explicitly set to
-        self.stateMode = stateMode  # which state to return:
-                                    # False = SensorGroup
-                                    # True = groupState
+        self.stateMode = stateMode  # which state to return from getState():
+                                    # False = SensorGroup (return On if any one of the Controls is On)
+                                    # True = groupState (return whatever state the group was set to)
                                     # None = no state (return null string)
         self.setStates = setStates
         if self.setStates is None:
@@ -175,12 +184,18 @@ class ControlGroup(SensorGroup):
 
     def setGroup(self):
         debug('debugThread', self.name, "started")
+        debug("debugControlGroup", "setGroup", self.name, "states:", self.states, "setStates:", self.setStates)
         for controlIdx in range(len(self.sensorList)):
             control = self.sensorList[controlIdx]
             if isinstance(self.groupState, int):
                 # set the control to the value in the state list that corresponds to that control and the state being set
                 controlStateIdx = self.stateList[controlIdx]                             # tuple in stateList for that control
-                controlGroupStateIdx = list(self.setStates.keys()).index(self.groupState)# index of the group state being set in setStates
+                if self.setStates:
+                    controlGroupStateIdx = list(self.setStates.keys()).index(self.groupState)   # index of the group state being set in setStates
+                elif self.states:
+                    controlGroupStateIdx = list(self.states.keys()).index(self.groupState)      # index of the group state being set in states
+                else:
+                    controlGroupStateIdx = self.groupState
                 debug("debugControlGroup", "setGroup", self.name, "control:", control.name, controlStateIdx, controlGroupStateIdx, "state:", controlStateIdx[controlGroupStateIdx])
                 control.setState(controlStateIdx[controlGroupStateIdx])
             else:   # just set the control to the value the control group is being set to
