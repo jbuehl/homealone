@@ -1,3 +1,4 @@
+advertDelay = 0             # delay before starting advert to allow states to be acquired
 
 from picohttp import *
 from homealone import *
@@ -127,6 +128,7 @@ class RemoteService(object):
     # send the advert message with states and/or resources if there was a change
     def stateAdvert(self):
         debug('debugRemoteService', self.name, "Advert thread started")
+        time.sleep(advertDelay)   # short delay to allow states to be acquired
         resources = self.resources.dump()   # don't send expanded resources
         states = self.states.getStates(wait=False)
         self.sendAdvertMessage(resources, states)
