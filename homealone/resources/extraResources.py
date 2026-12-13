@@ -224,6 +224,14 @@ class ControlGroup(SensorGroup):
     def __repr__(self):
         return "\n".join(["("+self.sensorList[i].__str__()+",  "+self.stateList[i].__str__()+")" for i in range(len(self.sensorList))])
 
+# A Control for a group of lights
+class LightGroupControl(ControlGroup):
+    def __init__(self, name, controlList, stateMode=False, wait=False, follow=False,
+                type="light", **kwargs):
+        ControlGroup.__init__(self, name, controlList=controlList, stateMode=stateMode, wait=wait, follow=follow,
+                         type=type, states={0: "Off", 1: "On"}, **kwargs)
+        self.className = "ControlGroup"
+
 # A Control whose state depends on the states of a group of Sensors
 class SensorGroupControl(SensorGroup):
     def __init__(self, name, sensorList, control,
