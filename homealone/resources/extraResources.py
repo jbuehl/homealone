@@ -138,6 +138,8 @@ class ControlGroup(Control):
                                     # False = SensorGroup (return On if any one of the Controls is On)
                                     # True = groupState (return whatever state the group was set to)
                                     # None = no state (return null string)
+        if stateMode is None:
+            self.updateCache = False
         self.setStates = setStates
         if self.setStates is None:
             if self.states is None:

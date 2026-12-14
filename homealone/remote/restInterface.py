@@ -131,13 +131,14 @@ class RestInterface(Interface):
         debug('debugRemoteClientWrite', self.name, "write", addr, value)
         if self.enabled:
             if self.cache:
-                if self.writeThrough:
-                    # update the cache
-                    self.states[addr] = value
-                    self.notify()
-                else:
-                    # invalidate the cache
-                    self.states[addr] = None
+                if self.sensorAddrs[addr].updateCache:
+                    if self.writeThrough:
+                        # update the cache
+                        self.states[addr] = value
+                        self.notify()
+                    else:
+                        # invalidate the cache
+                        self.states[addr] = None
             # create a jsonized dictionary
             data=json.dumps({"state": value})
             # data=json.dumps({addr.split("/")[-1]: value})

@@ -253,12 +253,13 @@ class Sensor(Resource):
 # A Control is a Sensor whose state can be set
 class Control(Sensor):
     def __init__(self, name, interface=None, addr=None, states=None, setStates=None,
-                 type="control", stateSet=None, **kwargs):
+                 type="control", stateSet=None, updateCache=True, **kwargs):
         # if states is None:     # default is enum type
         #     states = {0:"Off", 1:"On"}
         Sensor.__init__(self, name, interface=interface, addr=addr, type=type, states=states, **kwargs)
         self.setStates = setStates
         self.stateSet = stateSet  # optional callback when state is set
+        self.updateCache = updateCache  # update the cache when state is set
 
     # Set the state of the control by writing the value to the address on the interface.
     def setState(self, state, wait=False, notify=True):
