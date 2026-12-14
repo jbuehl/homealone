@@ -240,43 +240,6 @@ class LightGroupControl(GroupControl):
                          type=type, states={0: "Off", 1: "On"}, **kwargs)
         self.className = "GroupControl"
 
-# # A Control whose state depends on the states of a group of Sensors
-# class SensorGroupControl(GroupSensor):
-#     def __init__(self, name, sensorList, control,
-#                 states=None, setStates=None, **kwargs):
-#         GroupSensor.__init__(self, name, sensorList, states=states, **kwargs)
-#         self.type = "sensorGroupControl"
-#         self.control = control
-#         self.setStates = setStates
-#         self.stateSet = None
-#
-#     def getState(self, missing=None):
-#         if self.interface:
-#             # This is a remote resource
-#             return Sensor.getState(self)
-#         else:
-#             return self.control.getState()
-#
-#     def setState(self, state):
-#         # set the control on if any of the sensors is on
-#         # set the control off only if all the sensors are off
-#         controlState = state
-#         for sensor in self.sensorList:
-#             controlState = controlState or sensor.getState()
-#         if self.interface:
-#             # This is a remote resource
-#             return Control.setState(self, controlState)
-#         else:
-#             debug("debugSensorGroupControl", self.name, "control:", self.control.name, "state:", state, "controlState:", controlState)
-#             self.control.setState(controlState)
-#
-#     # attributes to include in the serialized object
-#     def dict(self, expand=False):
-#         attrs = Control.dict(self)
-#         attrs.update({"sensorList": [sensor.__str__() for sensor in self.sensorList],
-#                       "control": self.control.__str__()})
-#         return attrs
-#
 # A Sensor that only reports its state if all the specified resources are in the specified states
 class DependentSensor(Sensor):
     def __init__(self, name, interface, sensor, conditions, **kwargs):
