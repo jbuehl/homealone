@@ -63,7 +63,7 @@ class WindowSensor(Sensor):
 # Collections of devices ######################################################
 
 # A collection of sensors whose state is on if any one of them is on
-class SensorGroup(Sensor):
+class GroupSensor(Sensor):
     def __init__(self, name, sensorList, states=None, **kwargs):
         if states is None:
             try:
@@ -81,9 +81,9 @@ class SensorGroup(Sensor):
             groupState = 0
             for sensor in self.sensorList:
                 sensorState = sensor.getState(missing=0)
-                debug("debugSensorGroup", self.name, "sensor:", sensor.name, "state:", sensorState)
+                debug("debugGroupSensor", self.name, "sensor:", sensor.name, "state:", sensorState)
                 groupState = groupState or sensorState    # group is on if any one sensor is on
-            debug("debugSensorGroup", self.name, "groupState:", groupState)
+            debug("debugGroupSensor", self.name, "groupState:", groupState)
             return groupState
 
     # attributes to include in the serialized object
@@ -97,9 +97,9 @@ class SensorGroup(Sensor):
         return "\n".join([sensor.__str__() for sensor in self.sensorList])
 
 # A set of Controls whose state can be changed together
-class ControlGroup(Control):
+class GroupControl(Control):
     def __init__(self, name, controlList, stateMode=False, wait=False, follow=False,
-                 states=None, setStates=None, type="controlGroup", **kwargs):
+                 states=None, setStates=None, type="groupControl", **kwargs):
         Control.__init__(self, name, type=type, states=states, setStates=setStates, **kwargs)
         #
         # The controlList argument can take one of two forms.
@@ -132,10 +132,10 @@ class ControlGroup(Control):
                     self.stateList.append(list(setStates.keys()))
                 else:           # default states
                     self.stateList.append([Off, On])
-        debug("debugControlGroup", self.name, str(self.controlList), str(self.stateList))
+        debug("debugGroupControl", self.name, str(self.controlList), str(self.stateList))
         self.groupState = 0         # the state that this object was explicitly set to
         self.stateMode = stateMode  # which state to return from getState():
-                                    # False = SensorGroup (return On if any one of the Controls is On)
+                                    # False = GroupSensor (return On if any one of the Controls is On)
                                     # True = groupState (return whatever state the group was set to)
                                     # None = no state (return null string)
         if stateMode is None:
@@ -171,9 +171,9 @@ class ControlGroup(Control):
                 groupState = 0
                 for control in self.controlList:
                     controlState = control.getState(missing=0)
-                    debug("debugControlGroupState", self.name, "control:", control.name, "state:", controlState)
+                    debug("debugGroupControlState", self.name, "control:", control.name, "state:", controlState)
                     groupState = groupState or controlState    # group is on if any one sensor is on
-                debug("debugControlGroupState", self.name, "groupState:", groupState)
+                debug("debugGroupControlState", self.name, "groupState:", groupState)
                 return groupState
 
     def setState(self, state, wait=False):
@@ -199,13 +199,13 @@ class ControlGroup(Control):
                 # set the control to the value in the state list that corresponds to that control and the state being set
                 controlStateIdx = self.stateList[controlIdx]                             # tuple in stateList for that control
                 if self.setStates:
-                    controlGroupStateIdx = list(self.setStates.keys()).index(self.groupState)   # index of the group state being set in setStates
+                    groupControlStateIdx = list(self.setStates.keys()).index(self.groupState)   # index of the group state being set in setStates
                 elif self.states:
-                    controlGroupStateIdx = list(self.states.keys()).index(self.groupState)      # index of the group state being set in states
+                    groupControlStateIdx = list(self.states.keys()).index(self.groupState)      # index of the group state being set in states
                 else:
-                    controlGroupStateIdx = self.groupState
-                debug("debugControlGroup", "setGroup", self.name, "control:", control.name, controlStateIdx, controlGroupStateIdx, "state:", controlStateIdx[controlGroupStateIdx])
-                control.setState(controlStateIdx[controlGroupStateIdx])
+                    groupControlStateIdx = self.groupState
+                debug("debugControlGroup", "setGroup", self.name, "control:", control.name, controlStateIdx, groupControlStateIdx, "state:", controlStateIdx[groupControlStateIdx])
+                control.setState(controlStateIdx[groupControlStateIdx])
             else:   # just set the control to the value the control group is being set to
                 debug("debugControlGroup", "setGroup", self.name, "control:", control.name, "state:", self.groupState)
                 control.setState(self.groupState)
@@ -233,50 +233,50 @@ class ControlGroup(Control):
         return "\n".join(["("+self.controlList[i].__str__()+",  "+self.stateList[i].__str__()+")" for i in range(len(self.controlList))])
 
 # A Control for a group of lights
-class LightGroupControl(ControlGroup):
+class LightGroupControl(GroupControl):
     def __init__(self, name, controlList, stateMode=False, wait=False, follow=False,
                 type="light", **kwargs):
-        ControlGroup.__init__(self, name, controlList=controlList, stateMode=stateMode, wait=wait, follow=follow,
+        GroupControl.__init__(self, name, controlList=controlList, stateMode=stateMode, wait=wait, follow=follow,
                          type=type, states={0: "Off", 1: "On"}, **kwargs)
-        self.className = "ControlGroup"
+        self.className = "GroupControl"
 
-# A Control whose state depends on the states of a group of Sensors
-class SensorGroupControl(SensorGroup):
-    def __init__(self, name, sensorList, control,
-                states=None, setStates=None, **kwargs):
-        SensorGroup.__init__(self, name, sensorList, states=states, **kwargs)
-        self.type = "sensorGroupControl"
-        self.control = control
-        self.setStates = setStates
-        self.stateSet = None
-
-    def getState(self, missing=None):
-        if self.interface:
-            # This is a remote resource
-            return Sensor.getState(self)
-        else:
-            return self.control.getState()
-
-    def setState(self, state):
-        # set the control on if any of the sensors is on
-        # set the control off only if all the sensors are off
-        controlState = state
-        for sensor in self.sensorList:
-            controlState = controlState or sensor.getState()
-        if self.interface:
-            # This is a remote resource
-            return Control.setState(self, controlState)
-        else:
-            debug("debugSensorGroupControl", self.name, "control:", self.control.name, "state:", state, "controlState:", controlState)
-            self.control.setState(controlState)
-
-    # attributes to include in the serialized object
-    def dict(self, expand=False):
-        attrs = Control.dict(self)
-        attrs.update({"sensorList": [sensor.__str__() for sensor in self.sensorList],
-                      "control": self.control.__str__()})
-        return attrs
-
+# # A Control whose state depends on the states of a group of Sensors
+# class SensorGroupControl(GroupSensor):
+#     def __init__(self, name, sensorList, control,
+#                 states=None, setStates=None, **kwargs):
+#         GroupSensor.__init__(self, name, sensorList, states=states, **kwargs)
+#         self.type = "sensorGroupControl"
+#         self.control = control
+#         self.setStates = setStates
+#         self.stateSet = None
+#
+#     def getState(self, missing=None):
+#         if self.interface:
+#             # This is a remote resource
+#             return Sensor.getState(self)
+#         else:
+#             return self.control.getState()
+#
+#     def setState(self, state):
+#         # set the control on if any of the sensors is on
+#         # set the control off only if all the sensors are off
+#         controlState = state
+#         for sensor in self.sensorList:
+#             controlState = controlState or sensor.getState()
+#         if self.interface:
+#             # This is a remote resource
+#             return Control.setState(self, controlState)
+#         else:
+#             debug("debugSensorGroupControl", self.name, "control:", self.control.name, "state:", state, "controlState:", controlState)
+#             self.control.setState(controlState)
+#
+#     # attributes to include in the serialized object
+#     def dict(self, expand=False):
+#         attrs = Control.dict(self)
+#         attrs.update({"sensorList": [sensor.__str__() for sensor in self.sensorList],
+#                       "control": self.control.__str__()})
+#         return attrs
+#
 # A Sensor that only reports its state if all the specified resources are in the specified states
 class DependentSensor(Sensor):
     def __init__(self, name, interface, sensor, conditions, **kwargs):
