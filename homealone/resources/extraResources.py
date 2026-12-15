@@ -96,6 +96,13 @@ class GroupSensor(Sensor):
     def __repr__(self):
         return "\n".join([sensor.__str__() for sensor in self.sensorList])
 
+# A Sensor for a group of doors
+class DoorGroupSensor(GroupSensor):
+    def __init__(self, name, sensorList, states=None, type="door", **kwargs):
+        GroupSensor.__init__(self, name, sensorList=sensorList,
+                         type=type, states={0: "Closed", 1: "Open"}, **kwargs)
+        self.className = "GroupSensor"
+
 # A set of Controls whose state can be changed together
 class GroupControl(Control):
     def __init__(self, name, controlList, stateMode=False, wait=False, follow=False,
