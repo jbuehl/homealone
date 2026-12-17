@@ -107,10 +107,13 @@ class DataLogger(object):
         debug("debugArchiveData", "archiving data logs")
         try:
             debug("debugArchiveData", "archiving "+self.logDir+" to", self.archiveServer+":"+archiveDir+self.appName+"/")
-            pid = subprocess.Popen("rsync -a "+self.logDir+"* "+self.archiveServer+":"+archiveDir+self.appName+"/", shell=True)
+            status = os.system("rsync -a "+self.logDir+"* "+self.archiveServer+":"+archiveDir+self.appName+"/")
+            if status:
+                if self.notify:
+                    self.notify(self.name, "error archiving data")
         except Exception as exception:
             if self.notify:
-                self.notify(self.name, "exception archiving metrics "+str(exception))
+                self.notify(self.name, "exception archiving data "+str(exception))
 
     def purgeDataThread(self):
         # get list of log files that are eligible to be purged
