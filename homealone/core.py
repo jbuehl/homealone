@@ -66,10 +66,6 @@ class Resource(Object):
     def delCollection(self, collection):
         del self.collections[collection.name]
 
-    # jquery doesn't like periods in names
-    def jqName(self):
-        return self.name.replace(".", "_")
-
     def __str__(self):
         return self.name
 
