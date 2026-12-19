@@ -54,7 +54,7 @@ class ProxyService(Sensor):
         self.updating = False
         self.lastSeq = 0                # the last message sequence number received
         self.missedSeq = 0              # count of how many missed messages for this service
-        self.missedSeqPct = 0.0         # percentage of missed messages
+        self.missedSeqPct = 0           # percentage of missed messages
         self.missedSeqSensor = AttributeSensor(self.name+"-missedSeq", None, None, self, "missedSeq")
         self.missedSeqPctSensor = AttributeSensor(self.name+"-missedSeqPct", None, None, self, "missedSeqPct")
 
@@ -83,7 +83,7 @@ class ProxyService(Sensor):
                "version: "+str(self.version)+"\n"+ \
                "resource time: "+time.strftime("%Y %b %d %H:%M",time.localtime(self.resourceTimeStamp))+"\n"+ \
                "state time: "+time.strftime("%Y %b %d %H:%M",time.localtime(self.stateTimeStamp))+"\n"+ \
-               "missed seq: "+str(self.missedSeq)+"\n"+ \
+               "missed seq: "+str(self.missedSeq)+" "+str(self.missedSeqPct)+"%\n"+ \
                faults+ \
                "---------------"
 
@@ -111,11 +111,11 @@ class ProxyService(Sensor):
         debug('debugRemoteSeq', "ProxyService", self.name, seq, self.lastSeq, self.missedSeq, self.missedSeqPct)
         if seq == 0:
             self.lastSeq = 0    # reset when the service starts
-            self.missedSeqPct = 0.0
+            self.missedSeqPct = 0
         if self.lastSeq != 0:   # ignore the first one after this program starts
             self.missedSeq += seq - self.lastSeq - 1
         if seq > 0:
-            self.missedSeqPct = float(self.missedSeq) / float(seq)
+            self.missedSeqPct = int(100 * float(self.missedSeq) / float(seq))
         self.lastSeq = seq
         self.missedSeqSensor.notify()
         self.missedSeqPctSensor.notify()
