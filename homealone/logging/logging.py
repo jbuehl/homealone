@@ -88,57 +88,54 @@ class DataLogger(object):
                         debug("debugMetrics", "closing socket to", metricsIp)
                         metricsSocket.close()
 
-            # purge logs that have been archived
-            if purgeData:
-                if self.archiveServer:
-                    if today != lastDay:
-                        startThread("purgeDataThread", self.purgeDataThread, notify=self.notify)
-
-            # copy to the archive server once per day
-            if archiveData:
-                if self.archiveServer:
-                    if today != lastDay:
-                        startThread("archiveDataThread", self.archiveDataThread, notify=self.notify)
+            # archive and purge logs that have been archived once per day
+            if today != lastDay:
+                startThread("archivePurgeThread", self.archivePurgeThread, notify=self.notify)
 
             lastDay = today
         debug("debugLogging", "logging thread ended")
 
-    def archiveDataThread(self):
-        debug("debugArchiveData", "archiving data logs")
-        try:
-            debug("debugArchiveData", "archiving "+self.logDir+" to", self.archiveServer+":"+archiveDir+self.appName+"/")
-            status = os.system("rsync -a "+self.logDir+"* "+self.archiveServer+":"+archiveDir+self.appName+"/")
-            if status:
-                if self.notify:
-                    self.notify(self.name, "error archiving data")
-        except Exception as exception:
-            if self.notify:
-                self.notify(self.name, "exception archiving data "+str(exception))
-
-    def purgeDataThread(self):
-        # get list of log files that are eligible to be purged
-        debug("debugPurgeData", "purging logs more than", purgeDays, "days old")
-        today = time.strftime("%Y%m%d")
-        for logFile in sorted(os.listdir(self.logDir))[:-purgeDays]:
-            # only purge past files
-            debug("debugPurgeData", "checking", logFile)
-            if logFile.split(".")[0] < today:
+    def archivePurgeThread(self):
+        if archiveData:
+            # sync all local logs to the archive server
+            if self.archiveServer:
+                debug("debugArchiveData", "archiving data logs")
                 try:
-                    # get sizes of the file and its archive
-                    fileSize = int(subprocess.check_output("ls -l "+self.logDir+logFile+"|cut -f5 -d' '", shell=True))
-                    try:
-                        archiveSize = int(subprocess.check_output("ssh "+self.archiveServer+" ls -l "+archiveDir+self.appName+"/"+logFile+"|cut -f5 -d' '", shell=True))
-                    except ValueError:  # archive file doesn't exist or isn't accessible
-                        archiveSize = -1
-                    # only delete if the sizes are the same
-                    if archiveSize == fileSize:
-                        debug("debugPurgeData", "deleting", logFile)
-                        os.remove(self.logDir+logFile)
-                    else:
-                        log("not deleting", self.logDir+logFile, "fileSize:", fileSize, "archiveSize:", archiveSize)
+                    debug("debugArchiveData", "archiving "+self.logDir+" to", self.archiveServer+":"+archiveDir+self.appName+"/")
+                    status = os.system("rsync -a "+self.logDir+"* "+self.archiveServer+":"+archiveDir+self.appName+"/")
+                    if status:
+                        if self.notify:
+                            self.notify(self.name, "error archiving data")
                 except Exception as exception:
                     if self.notify:
-                        self.notify(self.name, "exception purging log file "+logFile+" "+str(exception))
+                        self.notify(self.name, "exception archiving data "+str(exception))
+
+        if purgeData:
+            # purge logs that have been archived
+            if self.archiveServer:
+                # get list of log files that are eligible to be purged
+                debug("debugPurgeData", "purging logs more than", purgeDays, "days old")
+                today = time.strftime("%Y%m%d")
+                for logFile in sorted(os.listdir(self.logDir))[:-purgeDays]:
+                    # only purge past files
+                    debug("debugPurgeData", "checking", logFile)
+                    if logFile.split(".")[0] < today:
+                        try:
+                            # get sizes of the file and its archive
+                            fileSize = int(subprocess.check_output("ls -l "+self.logDir+logFile+"|cut -f5 -d' '", shell=True))
+                            try:
+                                archiveSize = int(subprocess.check_output("ssh "+self.archiveServer+" ls -l "+archiveDir+self.appName+"/"+logFile+"|cut -f5 -d' '", shell=True))
+                            except ValueError:  # archive file doesn't exist or isn't accessible
+                                archiveSize = -1
+                            # only delete if the sizes are the same
+                            if archiveSize == fileSize:
+                                debug("debugPurgeData", "deleting", logFile)
+                                os.remove(self.logDir+logFile)
+                            else:
+                                log("not deleting", self.logDir+logFile, "fileSize:", fileSize, "archiveSize:", archiveSize)
+                        except Exception as exception:
+                            if self.notify:
+                                self.notify(self.name, "exception purging log file "+logFile+" "+str(exception))
 
 # separate some parts of a camel case name by dots for easier parsing by the metrics server
 def formatName(name, prefixes=[], suffixes=[]):
