@@ -1,3 +1,6 @@
+minTemp = 0     # minimum tempF allowed
+maxTemp = 160   # maximum tempF allowed
+
 from w1thermsensor import W1ThermSensor
 from w1thermsensor import errors
 from homealone import *
@@ -23,7 +26,12 @@ class W1Interface(Interface):
         while True:
             for sensor in list(self.sensors.keys()):
                 try:
-                    self.states[sensor.lower()] = float(self.sensors[sensor].get_temperature()) * 9 / 5 + 32
+                    tempF = float(self.sensors[sensor].get_temperature()) * 9 / 5 + 32
+                    if (tempF > minTemp) and (tempF < maxTemp):     # sanity check
+                        self.states[sensor.lower()] = tempF
+                    else:
+                        self.notify(self.name, sensor+" out of range "+str(tempF))
+                        self.states[sensor.lower()] = None
                 except KeyError:                        # sensor wasn't previously detected
                     self.states[sensor.lower()] = None
                 except errors.SensorNotReadyError:      # sensor isn't responding
