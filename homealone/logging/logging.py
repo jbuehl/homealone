@@ -24,8 +24,7 @@ class DataLogger(object):
         archiveServers = findService(archiveService)
         if archiveServers == []:
             self.archiveServer = None
-            if self.notify:
-                self.notify(self.name, "no archive server found")
+            if self.notify: self.notify(self.name, "no archive server found")
         else:
             self.archiveServer = archiveServers[0][0]
         startThread("loggingThread", self.loggingThread, notify=self.notify)
@@ -37,12 +36,10 @@ class DataLogger(object):
             try:
                 metricsIp = socket.gethostbyname(metricsHost)
             except socket.error as exception:
-                if self.notify:
-                    self.notify("sendMetrics", "socket error "+str(exception))
+                if self.notify: self.notify("sendMetrics", "socket error "+str(exception))
                 time.sleep(1)
             debug("debugMetrics", "got IP address", metricsIp, "for", metricsHost)
-            if self.notify:
-                self.notify("sendMetrics")  # reset the fault
+            if self.notify: self.notify("sendMetrics")  # reset the fault
         while True:
             # wait for a new set of states
             states = self.states.getStates(wait=True)
@@ -79,11 +76,9 @@ class DataLogger(object):
                         debug("debugMetrics", "closing socket to", metricsIp)
                         metricsSocket.close()
                     # sending metrics was successful
-                    if self.notify:
-                        self.notify("sendMetrics")  # reset the fault
+                    if self.notify: self.notify("sendMetrics")  # reset the fault
                 except socket.error as exception:
-                    if self.notify:
-                        self.notify("sendMetrics", "socket error "+str(exception))
+                    if self.notify: self.notify("sendMetrics", "socket error "+str(exception))
                     if metricsSocket:
                         debug("debugMetrics", "closing socket to", metricsIp)
                         metricsSocket.close()
@@ -104,11 +99,11 @@ class DataLogger(object):
                     debug("debugArchiveData", "archiving "+self.logDir+" to", self.archiveServer+":"+archiveDir+self.appName+"/")
                     status = os.system("rsync -a "+self.logDir+"* "+self.archiveServer+":"+archiveDir+self.appName+"/")
                     if status:
-                        if self.notify:
-                            self.notify(self.name, "error archiving data")
+                        if self.notify: self.notify("logArchive", "error archiving data")
+                    else:
+                        if self.notify: self.notify("logArchive")  # reset the fault
                 except Exception as exception:
-                    if self.notify:
-                        self.notify(self.name, "exception archiving data "+str(exception))
+                    if self.notify: self.notify("logArchive", "exception archiving data "+str(exception))
 
         if purgeData:
             # purge logs that have been archived
@@ -134,8 +129,7 @@ class DataLogger(object):
                             else:
                                 log("not deleting", self.logDir+logFile, "fileSize:", fileSize, "archiveSize:", archiveSize)
                         except Exception as exception:
-                            if self.notify:
-                                self.notify(self.name, "exception purging log file "+logFile+" "+str(exception))
+                            if self.notify: self.notify("logPurge", "exception purging log file "+logFile+" "+str(exception))
 
 # separate some parts of a camel case name by dots for easier parsing by the metrics server
 def formatName(name, prefixes=[], suffixes=[]):
